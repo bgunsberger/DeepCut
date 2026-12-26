@@ -38,6 +38,31 @@ Both splat screenshots use exactly the same camera: the second photograph's comp
 
 Both full-resolution **8368 × 5584** source JPEGs are included in [examples/tree](examples/tree). Location and device-serial metadata have been removed from the published copies. Decoded image pixels and the focal-length metadata used by SHARP are preserved.
 
+## Deep Cut for macOS
+
+On Apple Silicon with macOS 14 or later, build the app after the same local setup used by the command line:
+
+```bash
+./setup-sharp-multiview.sh
+./build-macos-app.sh
+open "output/Deep Cut.app"
+```
+
+Open **Deep Cut.app** from Finder. Choose a reference JPEG or PNG and a second
+view of the same scene, then click **Run Reconstruction**. **Use Tree Example**
+selects the two published photos. The app displays the baseline and two-photo
+splats side by side with shared camera controls. **Show Results in Finder** opens
+the local run folder with the two exports and reconstruction report.
+
+The bundle includes the Python runtime and pinned source dependencies. It uses
+the same local checkpoint caches as the command line. The first run on a Mac
+with an empty cache needs internet access to fetch the model weights. Photos are
+read locally. Runs are kept in `~/Library/Application Support/DoubleSHARP/Runs/`.
+
+For the best chance of a usable depth scale, choose overlapping views with
+stable, visible detail in the lower centre of the reference photo. The scale
+anchor is tuned to the tree example.
+
 ## Run locally
 
 Tested on an Apple M4 Pro with 48 GB unified memory, Python 3.12, and PyTorch MPS. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), Git, and Apple's command-line tools, then:

@@ -12,7 +12,7 @@ from sharp.models import PredictorParams, create_predictor
 from sharp.utils.io import load_rgb
 from sharp.utils.gaussians import save_ply, unproject_gaussians
 
-OUT = ROOT / 'output/sharp-multiview'
+from run_paths import OUTPUT as OUT
 OUT.mkdir(exist_ok=True, parents=True)
 source = Path(sys.argv[1])
 started = time.perf_counter()

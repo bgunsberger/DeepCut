@@ -1,6 +1,11 @@
 from pathlib import Path
 import json
-root=Path(__file__).resolve().parents[1]
+from run_paths import ROOT as root, OUTPUT as output
+
+published = output == root / 'output/sharp-multiview'
+camera_file = root / 'examples/tree/second-view-camera.json' if published else output / 'second-view-camera.json'
+viewer_file = root / 'web/sharp-viewer.html' if published else output / 'sharp-viewer.html'
+camera_url = '/examples/tree/second-view-camera.json' if published else 'second-view-camera.json'
 s=(root/'vendor/free-splatter.cpp/web/index.html').read_text()
 s=s.replace('<title>free-splatter.cpp — gaussian splatting demo</title>','<title>DoubleSHARP viewer</title>')
 s=s.replace('<h1>free-splatter.cpp</h1>','<h1 id="view-title">SHARP</h1>')
@@ -25,15 +30,15 @@ s=s.replace('  if(sortDirty){ requestSort(view); sortDirty=false; }','''  if(sor
     if(parent!==window) parent.postMessage({type:"sharp-camera-state",yaw,pitch,target,dist},location.origin);
     requestSort(view); sortDirty=false;
   }''')
-meta=json.loads((root/'output/sharp-multiview/baseline-meta.json').read_text())
+meta=json.loads((output/'baseline-meta.json').read_text())
 s=s.replace('8368',str(meta['width'])).replace('5584',str(meta['height'])).replace('6510.36',str(meta['focal_px']))
-from PIL import Image
-sources=json.loads((root/'output/sharp-multiview/depth-meta.json').read_text())['sources']
+from PIL import Image, ImageOps
+sources=json.loads((output/'depth-meta.json').read_text())['sources']
 for i,path in enumerate(sources):
-    image=Image.open(path).convert('RGB');image.thumbnail((1200,1200))
-    image.save(root/f'output/sharp-multiview/input-{i}.jpg',quality=90)
+    image=ImageOps.exif_transpose(Image.open(path)).convert('RGB');image.thumbnail((1200,1200))
+    image.save(output/f'input-{i}.jpg',quality=90)
 from second_view_camera import add_second_view_support, write_second_view_camera
-write_second_view_camera(root)
-s=add_second_view_support(s)
+write_second_view_camera(output, camera_file, Path(sources[1]).name)
+s=add_second_view_support(s, camera_url)
 # Parent drives shared controls; individual iframe gestures stay local.
-(root/'web/sharp-viewer.html').write_text('<!-- Adapted from localai-org/free-splatter.cpp (Apache-2.0). See NOTICE. -->\n'+s)
+viewer_file.write_text('<!-- Adapted from localai-org/free-splatter.cpp (Apache-2.0). See NOTICE. -->\n'+s)

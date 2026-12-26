@@ -2,25 +2,25 @@
 import json
 import numpy as np
 
-def write_second_view_camera(root):
-    data=np.load(root/'output/sharp-multiview/multiview-depth.npz')
-    scale=json.loads((root/'output/sharp-multiview/conditioned-native-report.json').read_text())['two_view_to_sharp_scale']
+def write_second_view_camera(output, destination, source):
+    data=np.load(output/'multiview-depth.npz')
+    scale=json.loads((output/'conditioned-native-report.json').read_text())['two_view_to_sharp_scale']
     E=np.tile(np.eye(4),(2,1,1));E[:,:3,:]=data['extrinsics']
     relative=E[1]@np.linalg.inv(E[0]);scaled=relative.copy();scaled[:3,3]*=scale
     flip=np.diag([1,-1,-1,1]);view=flip@scaled@flip
     h,w=data['depth'].shape[1:]
-    camera=dict(name='Second photograph',source='2026_10_L1101219.jpg',estimator='DA3 Giant joint two-view prediction; estimated camera, not calibrated ground truth',view_matrix_column_major=view.flatten(order='F').tolist(),intrinsics=data['intrinsics'][1].tolist(),image_size=[w,h],relative_world_to_camera_cv=relative.tolist(),translation_scale=scale)
-    (root/'examples/tree/second-view-camera.json').write_text(json.dumps(camera,indent=2)+'\n')
+    camera=dict(name='Second photograph',source=source,estimator='DA3 Giant joint two-view prediction; estimated camera, not calibrated ground truth',view_matrix_column_major=view.flatten(order='F').tolist(),intrinsics=data['intrinsics'][1].tolist(),image_size=[w,h],relative_world_to_camera_cv=relative.tolist(),translation_scale=scale)
+    destination.write_text(json.dumps(camera,indent=2)+'\n')
 
-def add_second_view_support(s):
+def add_second_view_support(s, camera_url):
     s=s.replace('const keys = {};', '''let fixedCamera=null;
 let secondCamera=null;
 const secondCameraPromise=(_p.get("camera")==="second" ? loadSecondCamera() : Promise.resolve());
 async function loadSecondCamera(){
-  if(!secondCamera){const response=await fetch('/examples/tree/second-view-camera.json');if(!response.ok)throw Error('Second-view camera unavailable');secondCamera=await response.json();}
+  if(!secondCamera){const response=await fetch(CAMERA_URL);if(!response.ok)throw Error('Second-view camera unavailable');secondCamera=await response.json();}
   fixedCamera=secondCamera;sortDirty=true;
 }
-const keys = {};''')
+const keys = {};'''.replace('CAMERA_URL', repr(camera_url)))
     s=s.replace('yaw=e.data.yaw; pitch=e.data.pitch;', 'if(e.data.camera==="second"){loadSecondCamera();return;}\n  fixedCamera=null;\n  yaw=e.data.yaw; pitch=e.data.pitch;')
     s=s.replace('canvas.addEventListener("pointerdown", e => {','canvas.addEventListener("pointerdown", e => {fixedCamera=null;')
     s=s.replace('canvas.addEventListener("wheel", e => {','canvas.addEventListener("wheel", e => {fixedCamera=null;')

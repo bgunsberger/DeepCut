@@ -7,21 +7,43 @@ import time
 import json
 import numpy as np
 import torch
+from PIL import Image, ImageOps
 from depth_anything_3.api import DepthAnything3
 
-OUT=ROOT/'output/sharp-multiview'
+from run_paths import OUTPUT as OUT
 OUT.mkdir(parents=True,exist_ok=True)
 torch.set_num_threads(8)
 paths=sys.argv[1:]
 assert len(paths)==2
 start=time.perf_counter()
 from huggingface_hub import snapshot_download
-checkpoint=Path(snapshot_download('depth-anything/DA3-GIANT',revision='7cd62ae9315b9dff094d2d300e4ad012640607dd',allow_patterns=['config.json','model.safetensors']))
+from huggingface_hub.errors import LocalEntryNotFoundError
+
+def checkpoint_path():
+    snapshot = {
+        'repo_id': 'depth-anything/DA3-GIANT',
+        'revision': '7cd62ae9315b9dff094d2d300e4ad012640607dd',
+        'allow_patterns': ['config.json', 'model.safetensors'],
+    }
+    try:
+        cached = Path(snapshot_download(**snapshot, local_files_only=True))
+        if all((cached / name).is_file() for name in snapshot['allow_patterns']):
+            return cached
+    except LocalEntryNotFoundError:
+        pass
+    return Path(snapshot_download(**snapshot))
+
+checkpoint = checkpoint_path()
 print(f'Loading cached DA3 Giant: {checkpoint}',flush=True)
 model=DepthAnything3.from_pretrained(str(checkpoint),local_files_only=True).eval().to('mps')
 # Call the core network in float32: the high-level forward selects CUDA-oriented
 # autocast defaults. The architecture/weights and preprocessing stay unchanged.
-images,_,_=model.input_processor(paths,process_res=504,process_res_method='upper_bound_resize',sequential=True)
+photos = []
+for path in paths:
+    with Image.open(path) as photo:
+        photos.append(ImageOps.exif_transpose(photo).convert('RGB'))
+images,_,_=model.input_processor(photos,process_res=504,process_res_method='upper_bound_resize',sequential=True)
+del photos
 with torch.inference_mode():
     raw=model.model(images[None].to('mps'),infer_gs=False,ref_view_strategy='first')
     prediction=model.output_processor(raw)

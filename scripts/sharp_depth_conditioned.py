@@ -16,7 +16,7 @@ from sharp.utils.gaussians import unproject_gaussians,save_ply
 from splat_export import export_splat
 from multiview_prior import prepare_prior
 
-OUT=ROOT/'output/sharp-multiview'
+from run_paths import OUTPUT as OUT
 mode=sys.argv[1] if len(sys.argv)>1 else 'native'
 assert mode in ('native','direct')
 torch.set_num_threads(8)

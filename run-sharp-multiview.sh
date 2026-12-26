@@ -8,11 +8,18 @@ fi
 first="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 second="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
 cd "$(dirname "$0")"
-mkdir -p output/sharp-multiview
+export DOUBLESHARP_OUTPUT_DIR="${DOUBLESHARP_OUTPUT_DIR:-$PWD/output/sharp-multiview}"
+mkdir -p "$DOUBLESHARP_OUTPUT_DIR"
 export PYTHONUNBUFFERED=1
-.venv/bin/python scripts/sharp_baseline.py "$first" | tee output/sharp-multiview/baseline.log
-.venv/bin/python scripts/splat_export.py output/sharp-multiview/baseline.pt output/sharp-multiview/sharp-baseline.splat
-.venv/bin/python scripts/multiview_depth.py "$first" "$second" | tee output/sharp-multiview/depth.log
-.venv/bin/python scripts/sharp_depth_conditioned.py native | tee output/sharp-multiview/conditioned-native.log
-.venv/bin/python scripts/build_sharp_viewer.py
-echo 'Comparison: http://127.0.0.1:8873/web/sharp-conditioned-comparison.html'
+echo '[DoubleSHARP] Baseline SHARP'
+"${DOUBLESHARP_PYTHON:-.venv/bin/python}" scripts/sharp_baseline.py "$first" | tee "$DOUBLESHARP_OUTPUT_DIR/baseline.log"
+"${DOUBLESHARP_PYTHON:-.venv/bin/python}" scripts/splat_export.py "$DOUBLESHARP_OUTPUT_DIR/baseline.pt" "$DOUBLESHARP_OUTPUT_DIR/sharp-baseline.splat"
+echo '[DoubleSHARP] Estimating two-view depth'
+"${DOUBLESHARP_PYTHON:-.venv/bin/python}" scripts/multiview_depth.py "$first" "$second" | tee "$DOUBLESHARP_OUTPUT_DIR/depth.log"
+echo '[DoubleSHARP] Reconstructing with two-view depth'
+"${DOUBLESHARP_PYTHON:-.venv/bin/python}" scripts/sharp_depth_conditioned.py native | tee "$DOUBLESHARP_OUTPUT_DIR/conditioned-native.log"
+echo '[DoubleSHARP] Preparing comparison'
+"${DOUBLESHARP_PYTHON:-.venv/bin/python}" scripts/build_sharp_viewer.py
+if [[ "$DOUBLESHARP_OUTPUT_DIR" == "$PWD/output/sharp-multiview" ]]; then
+  echo 'Comparison: http://127.0.0.1:8873/web/sharp-conditioned-comparison.html'
+fi
