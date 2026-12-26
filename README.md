@@ -1,6 +1,8 @@
-# DoubleSHARP
+# Deep Cut
 
-An experimental two-photo depth-conditioning pipeline for [Apple SHARP](https://github.com/apple/ml-sharp), running locally on Apple Silicon.
+<img src="docs/images/deep-cut-logo.jpg" width="220" alt="Deep Cut logo: two cameras aimed at a coral diamond above the Deep Cut wordmark">
+
+Deep Cut is a macOS research app for comparing 3D reconstructions made from one and two photographs. Its DoubleSHARP pipeline uses depth estimated from both views to guide [Apple SHARP](https://github.com/apple/ml-sharp) on Apple Silicon.
 
 ## Start with one photograph
 
@@ -68,8 +70,8 @@ anchor is tuned to the tree example.
 Tested on an Apple M4 Pro with 48 GB unified memory, Python 3.12, and PyTorch MPS. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), Git, and Apple's command-line tools, then:
 
 ```bash
-git clone https://github.com/bgunsberger/DoubleSHARP.git
-cd DoubleSHARP
+git clone https://github.com/bgunsberger/DeepCut.git
+cd DeepCut
 ./setup-sharp-multiview.sh
 ./run-doublesharp.sh \
   examples/tree/2026_10_L1101215.jpg \
